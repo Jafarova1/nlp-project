@@ -1,0 +1,7 @@
+difficulty,condition,accuracy,abstention_rate,total_responses,consistency
+Easy,baseline,1.0,0.0,30,1.0
+Easy,uncertainty,1.0,0.0,30,1.0
+Hard,baseline,0.6666666666666666,0.0,30,0.6666666666666666
+Hard,uncertainty,0.8333333333333334,0.06666666666666667,30,0.8333333333333334
+Medium,baseline,1.0,0.0,30,1.0
+Medium,uncertainty,1.0,0.0,30,1.0

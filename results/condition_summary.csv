@@ -1,0 +1,3 @@
+condition,accuracy,abstention_rate,total_responses,consistency
+baseline,0.8888888888888888,0.0,90,0.6666666666666666
+uncertainty,0.9444444444444444,0.022222222222222223,90,0.9

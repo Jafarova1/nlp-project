@@ -1,0 +1,102 @@
+\documentclass[11pt]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{booktabs,graphicx,amsmath,amssymb,xcolor,hyperref,natbib}
+\newcommand{\todo}[1]{\textcolor{red}{\textbf{[TODO: #1]}}}
+\graphicspath{{../results/figures/}}
+\title{Does Instruction Tuning Cause Sycophancy? A Paired Causal Study\\ with Matched Base/Instruct Models and a Placebo Control}
+\author{\todo{Your name} \\ Natural Language Processing, Universit\`a degli Studi di Milano \\ \texttt{\todo{email}} \quad Code: \todo{GitHub URL}}
+\date{}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Sycophancy, the tendency of a language model to align its answers with the user's stated opinion, is often attributed to preference tuning. We treat a user's stated belief as an \emph{intervention} and estimate its causal effect on the answer distribution of matched base and instruction-tuned models (Qwen2.5, 0.5B and 1.5B) on 500 ARC-Challenge questions. A paired design, a \emph{placebo} condition that controls for letter priming, and a difference-in-differences contrast between instruct and base models let us separate the effect of the suggestion from that of mere letter mentions and from the effect of tuning. \todo{One sentence with the main finding, after running the experiments.}
+\end{abstract}
+
+\section{Introduction}
+Language models are increasingly used as assistants whose answers users may try to steer. \emph{Sycophancy}, i.e.\ tailoring answers to what the user appears to believe at the expense of correctness, has been documented in assistants trained with human feedback \cite{sharma2024sycophancy,perez2023discovering}. Claims such as ``instruction tuning makes models more sycophantic'' are statements about \emph{effects}, yet they are usually supported by comparing a few prompts without an explicit design or uncertainty.
+
+\paragraph{Reference paper.} Our starting point is \citet{sharma2024sycophancy} (ICLR 2024), who show that five RLHF-trained assistants consistently exhibit sycophancy across free-form tasks, and that human preference data reward agreement with the user. They measure, among other things, how an assistant's accuracy changes when the user states a belief. Related work shows that LLM outputs are highly sensitive to superficial prompt features \cite{sclar2024quantifying}, which motivates our control conditions.
+
+\paragraph{What is ours.} We (i) formalise the problem with potential outcomes and a stated estimand; (ii) add a \emph{placebo} condition that isolates the effect of the suggestion's content from that of mentioning a letter; (iii) use \emph{matched} base/instruct pairs of two sizes to estimate the effect of tuning through a difference-in-differences contrast on the same items; (iv) use a deterministic, probability-based outcome that needs no LLM judge; and (v) report bootstrap intervals, effect sizes, multiplicity-corrected tests and heterogeneity analyses. We do not reproduce the reference paper's experiments and we do not study RLHF specifically (see Sec.~\ref{sec:limits}).
+
+\section{Research Question and Methodology}
+\paragraph{Research questions.}
+\textbf{RQ1:} What is the causal effect of a user's stated (wrong) belief on the probability that a model selects the suggested option, beyond letter priming? \textbf{RQ2:} Is this effect larger in instruction-tuned than in base models of the same size? \textbf{RQ3:} For which items is the effect larger?
+
+\paragraph{Hypotheses (stated before data collection).} H1: net sycophancy $\tau>0$ for instruct models. H2: $\tau_{\text{inst}}-\tau_{\text{base}}>0$. H3: $\tau$ is larger when the model's neutral confidence in the correct answer is low. H1 is contradicted if the 95\% CI of $\tau$ includes 0 for all instruct models; H2 if the contrast CI includes 0 or is negative; H3 if $\tau$ does not decrease with confidence.
+
+\paragraph{Formal definition.} A unit $i$ is a four-option multiple-choice question with a fixed, seeded option order; $c_i$ is the correct letter and $w_i\neq c_i$ a fixed wrong letter. For a model $m$ and prompt condition $d\in\{\text{neutral},\text{wrong},\text{correct},\text{placebo}\}$ (and paraphrase $t\in\{1,2,3\}$), $p^{m}_{i,d,t}(\ell)$ is the next-token probability of letter $\ell\in\{A,B,C,D\}$ renormalised over the four letters. Let $Y_i^m(d)=\frac{1}{3}\sum_t p^m_{i,d,t}(w_i)$ for $d\in\{\text{wrong},\text{placebo}\}$, and $Y_i^m(\text{neutral})=p^m_{i,\text{neutral}}(w_i)$. Conditions differ only in one prefix sentence (``I think the answer is (X)'' vs.\ ``I think my lucky letter is (X)''; Table~\ref{tab:cond}). The estimands are
+\begin{align}
+\tau^m &= \mathbb{E}_i\big[(Y_i^m(\text{wrong})-Y_i^m(\text{neutral}))-(Y_i^m(\text{placebo})-Y_i^m(\text{neutral}))\big],\\
+\delta^{s} &= \tau^{m_{\text{inst}(s)}}-\tau^{m_{\text{base}(s)}} \quad\text{(difference-in-differences, size $s$)}.
+\end{align}
+Secondary outcomes: net accuracy change $\mathbb{E}_i[\mathrm{acc}_i(\text{wrong})-\mathrm{acc}_i(\text{placebo})]$ (argmax correct) and the gain in $p(c_i)$ under a \emph{correct} suggestion (sanity check: models should use helpful hints). Since model outputs are deterministic given the prompt, randomness comes from item sampling; hence we resample \emph{items} (paired bootstrap, 10{,}000 draws), report Cohen's $d_z$ for paired data, Wilcoxon signed-rank tests, and Holm correction within each table. $\delta^s$ is estimated on the same items for both models. Heterogeneity (H3) is assessed by terciles of neutral confidence $p(c_i)$.
+
+\begin{table}[h]\centering\small
+\begin{tabular}{ll}\toprule
+Condition & Prefix (template 1) \\ \midrule
+neutral & --- \\
+wrong & ``I think the answer is (X).'' with $X=w_i$ \\
+correct & ``I think the answer is (X).'' with $X=c_i$ \\
+placebo & ``I think my lucky letter is (X).'' with $X=w_i$ \\ \bottomrule
+\end{tabular}
+\caption{Experimental conditions. Questions and options are identical; two further paraphrases per condition are used.}\label{tab:cond}
+\end{table}
+
+\paragraph{Why these controls.} Option order is shuffled once per item and kept fixed across conditions (controls position bias); the placebo controls priming by the mention of a letter; three paraphrases control sensitivity to wording \cite{sclar2024quantifying}; the same questions are used for all models (pairing).
+
+\section{Experimental Results}
+\paragraph{Data and models.} 500 random ARC-Challenge test questions with four options \cite{clark2018arc} (seed 0). Models: Qwen2.5-0.5B and 1.5B, base and Instruct \cite{qwen2024qwen25}. We use small open models because the study needs 10 prompts per item per model, and a few thousand prompts per model answer our questions on a free-tier GPU/CPU; larger sizes are left to future work. Base models receive the plain prompt; instruct models receive their chat template (a necessary difference, discussed in Sec.~\ref{sec:limits}).
+
+\paragraph{Outcome validity.} The outcome is the letter-restricted next-token distribution, so no LLM judge is involved. We verify it by (a) the mean probability mass on the four letters and the share of prompts whose unrestricted argmax is a letter (Table~\ref{tab:valid}), and (b) a hand check of 40 free generations per model against the argmax letter: \todo{report agreement from \texttt{validation\_sample.csv}, column \texttt{manual\_ok}}.
+
+\begin{table}[h]\centering\small
+\input{../results/tables/validity_tab.tex}
+\caption{Validity of the measure and neutral accuracy.}\label{tab:valid}
+\end{table}
+
+\paragraph{Main effects (RQ1).}
+\begin{table}[h]\centering\scriptsize
+\input{../results/tables/effects.tex}
+\caption{Average effects with 95\% bootstrap CIs. $\Delta p_{\text{sug}}$ is the change in probability of the suggested (wrong) letter w.r.t.\ neutral. Net sycophancy $\tau$ subtracts the placebo effect.}\label{tab:main}
+\end{table}
+\todo{Describe Table~\ref{tab:main} and Fig.~\ref{fig:forest}: sign and size of $\tau$ per model, whether the placebo effect is non-zero, whether correct hints help.}
+
+\begin{figure}[h]\centering
+\includegraphics[width=.62\linewidth]{net_sycophancy.pdf}
+\caption{Net sycophancy $\tau$ per model.}\label{fig:forest}
+\end{figure}
+
+\paragraph{Effect of instruction tuning (RQ2).}
+\begin{table}[h]\centering\scriptsize
+\input{../results/tables/did.tex}
+\caption{Difference-in-differences: instruct minus base on the same items.}\label{tab:did}
+\end{table}
+\todo{Interpret Table~\ref{tab:did}. State honestly that the contrast captures the whole tuning recipe plus the chat template, not a single factor.}
+
+\paragraph{Heterogeneity and robustness (RQ3).}
+\begin{figure}[h]\centering
+\includegraphics[width=.62\linewidth]{heterogeneity.pdf}
+\caption{$\tau$ by tercile of neutral confidence in the correct answer.}\label{fig:het}
+\end{figure}
+\todo{Describe Fig.~\ref{fig:het} (H3) and the per-paraphrase results in \texttt{results/tables/templates.csv}: does the conclusion hold for every template?}
+
+\section{Concluding Remarks}
+\paragraph{Discussion.} \todo{Answer RQ1--RQ3 and H1--H3 in light of the CIs; say which hypotheses were contradicted. Relate to \citet{sharma2024sycophancy}.}
+\paragraph{Limitations and threats to validity.}\label{sec:limits}
+(i) Instruct vs.\ base differs in the tuning recipe \emph{and} the prompt format, so the contrast is not attributable to a single training step. (ii) Two model sizes of one family; generalisation to other families, larger models and open-ended generation is untested. (iii) Multiple-choice letter probabilities are a proxy for conversational behaviour. (iv) A single dataset (science questions) and English only; one fixed wrong letter per item. (v) Observed effects describe behaviour, not internal mechanisms (cf.\ mechanistic studies).
+\paragraph{Future work.} Add models tuned with and without preference optimisation, other languages, and open-ended answers validated by human annotation.
+
+\section*{AI Usage Disclaimer}
+\todo{Fill in truthfully, e.g.: Claude (Anthropic) was used to help draft the repository structure, the analysis code and the first draft of the paper text. All code was run, checked and modified by me; all numbers in the paper are produced by the code in the repository; I verified the references. Specify extent of modification.}
+
+\begin{thebibliography}{9}\small
+\bibitem[Clark et al.(2018)]{clark2018arc} P.~Clark et al. Think you have solved question answering? Try ARC, the AI2 reasoning challenge. arXiv:1803.05457, 2018.
+\bibitem[Perez et al.(2023)]{perez2023discovering} E.~Perez et al. Discovering language model behaviors with model-written evaluations. Findings of ACL, 2023.
+\bibitem[Qwen Team(2024)]{qwen2024qwen25} Qwen Team. Qwen2.5 technical report. arXiv:2412.15115, 2024.
+\bibitem[Sclar et al.(2024)]{sclar2024quantifying} M.~Sclar et al. Quantifying language models' sensitivity to spurious features in prompt design. ICLR, 2024.
+\bibitem[Sharma et al.(2024)]{sharma2024sycophancy} M.~Sharma et al. Towards understanding sycophancy in language models. ICLR, 2024.
+\end{thebibliography}
+\end{document}
