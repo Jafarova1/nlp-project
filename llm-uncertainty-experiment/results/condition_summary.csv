@@ -1,3 +1,0 @@
-condition,n_responses,accuracy,abstention_rate,mean_within_question_agreement,n_questions
-baseline,60,1.0,0.0,1.0,20
-uncertainty,60,1.0,0.0,1.0,20

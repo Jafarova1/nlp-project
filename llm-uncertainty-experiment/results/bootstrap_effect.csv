@@ -1,2 +1,0 @@
-effect_definition,mean_paired_accuracy_difference,bootstrap_95ci_lower,bootstrap_95ci_upper,n_paired_questions,bootstrap_repetitions,random_seed
-uncertainty accuracy - baseline accuracy,0.0,0.0,0.0,20,10000,42
